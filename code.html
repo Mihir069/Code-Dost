@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CodeAI.dev — Glass UI (Fixed)</title>
+
+    <!-- Correct CDN order: markdown-it -> highlight.js -> markdown-it-highlightjs -->
+    <script src="https://cdn.jsdelivr.net/npm/markdown-it@14/dist/markdown-it.min.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/vs2015.min.css"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markdown-it-highlightjs@4.1.0/dist/markdown-it-highlightjs.min.js"></script>
+
+    <style>
+      /* ---------------- Global ---------------- */
+      :root {
+        --bg-1: rgba(8, 10, 15, 1);
+        --glass: rgba(255, 255, 255, 0.06);
+        --glass-2: rgba(255, 255, 255, 0.04);
+        --muted: rgba(200, 210, 220, 0.6);
+        --accent: #7cffea; /* neon aqua */
+        --accent-2: #6a8cff; /* neon blue */
+        --card-stroke: rgba(255, 255, 255, 0.06);
+        --shadow: 0 6px 30px rgba(2, 6, 23, 0.6);
+        --radius: 14px;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+          Roboto, "Helvetica Neue", Arial;
+        color: var(--muted);
+        background: radial-gradient(
+            1200px 600px at 10% 10%,
+            rgba(106, 140, 255, 0.06),
+            transparent 8%
+          ),
+          radial-gradient(
+            800px 400px at 90% 90%,
+            rgba(124, 255, 234, 0.04),
+            transparent 8%
+          ),
+          linear-gradient(180deg, #06060a 0%, #0d1117 60%);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* layout */
+      header {
+        height: 72px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 0 20px;
+        box-sizing: border-box;
+        position: relative;
+        z-index: 30;
+      }
+
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        box-shadow: 0 6px 22px rgba(124, 255, 234, 0.08),
+          inset 0 -6px 18px rgba(0, 0, 0, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: #041018;
+        font-family: system-ui;
+      }
+      .title {
+        color: #e8fff9;
+        font-size: 18px;
+        font-weight: 700;
+        text-shadow: 0 2px 18px rgba(10, 40, 40, 0.25);
+      }
+      .subtitle {
+        font-size: 12px;
+        color: rgba(200, 230, 220, 0.55);
+      }
+
+      /* container */
+      .app {
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        height: calc(100% - 72px);
+        padding: 20px;
+        gap: 20px;
+        box-sizing: border-box;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        height: 100%;
+        gap: 16px;
+      }
+
+      /* MAIN SURFACE: glass card */
+      .surface {
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+        gap: 12px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px) saturate(120%);
+        border: 1px solid var(--card-stroke);
+        min-height: 420px;
+      }
+
+      /* top area contains overlay + content */
+      .layout {
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        gap: 16px;
+        height: 100%;
+      }
+
+      /* sidebar panel (collapsible) */
+      .mini-sidebar {
+        width: 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: center;
+        padding-top: 6px;
+      }
+      .icon-btn {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          transparent
+        );
+        color: var(--accent);
+        transition: all 0.18s ease;
+      }
+      .icon-btn:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      /* slide-in history panel (overlay) */
+      .history-panel {
+        position: fixed;
+        top: 92px;
+        left: 16px;
+        width: 360px;
+        height: calc(100% - 128px);
+        border-radius: 14px;
+        padding: 14px;
+        box-sizing: border-box;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.03),
+          rgba(255, 255, 255, 0.02)
+        );
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        box-shadow: 0 24px 60px rgba(2, 6, 23, 0.6);
+        backdrop-filter: blur(14px) saturate(130%);
+        transform: translateX(-420px);
+        transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+        z-index: 120;
+        overflow: auto;
+      }
+      .history-panel.open {
+        transform: translateX(0);
+      }
+
+      .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-bottom: 12px;
+      }
+      .history-item {
+        padding: 10px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.02);
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .history-item:hover {
+        background: rgba(124, 255, 234, 0.03);
+      }
+
+      /* chat column */
+      .chat-col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 0;
+      }
+
+      #chat {
+        overflow: auto;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        border-radius: 12px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.007),
+          rgba(255, 255, 255, 0.002)
+        );
+        border: 1px dashed rgba(255, 255, 255, 0.02);
+        min-height: 340px;
+      }
+
+      .bubble {
+        max-width: 76%;
+        padding: 12px 14px;
+        border-radius: 12px;
+        line-height: 1.45;
+        word-break: break-word;
+        box-shadow: 0 6px 18px rgba(2, 6, 23, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.02);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.02),
+          rgba(255, 255, 255, 0.01)
+        );
+      }
+      .bubble.user {
+        margin-left: auto;
+        background: linear-gradient(
+          90deg,
+          rgba(124, 140, 255, 0.12),
+          rgba(124, 255, 234, 0.06)
+        );
+        color: #e9fff9;
+        border: 1px solid rgba(124, 255, 234, 0.06);
+        box-shadow: 0 8px 30px rgba(106, 140, 255, 0.06);
+      }
+      .bubble.ai {
+        color: #e6f9f4;
+      }
+
+      /* code block copy button */
+      .copy-btn {
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        border: none;
+        color: #03131a;
+        padding: 6px 8px;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-bottom: 8px;
+      }
+
+      /* input area (glass) */
+      .controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .input {
+        flex: 1;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 10px;
+        border-radius: 12px;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.015),
+          rgba(255, 255, 255, 0.01)
+        );
+        border: 1px solid rgba(255, 255, 255, 0.02);
+      }
+      .textarea {
+        width: 100%;
+        min-height: 56px;
+        max-height: 160px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        resize: vertical;
+        padding: 6px 8px;
+        font-size: 14px;
+        outline: none;
+      }
+      .attach-list {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .file-chip {
+        padding: 6px 10px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.02);
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .send-btn {
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: none;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        color: #02161a;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 0 8px 30px rgba(106, 140, 255, 0.06);
+      }
+
+      /* small / responsive */
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .small {
+        font-size: 12px;
+        color: rgba(200, 220, 215, 0.6);
+      }
+
+      @media (max-width: 960px) {
+        .history-panel {
+          width: 92%;
+          left: 4%;
+        }
+        .layout {
+          grid-template-columns: 52px 1fr;
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>
+          <div class="title">CodeAI.dev</div>
+          <div class="subtitle">Glass UI — Upload & analyze code</div>
+        </div>
+      </div>
+
+      <div
+        style="margin-left: auto; display: flex; gap: 12px; align-items: center"
+      >
+        <div class="small muted">Neon glass interface</div>
+        <button class="icon-btn" id="historyToggle" title="Open history">
+          ≡
+        </button>
+        <button class="icon-btn" id="themeToggle" title="Toggle theme">
+          ☼
+        </button>
+      </div>
+    </header>
+
+    <div class="app">
+      <div class="workspace">
+        <div class="surface">
+          <div class="layout">
+            <!-- mini left column with main controls -->
+            <div class="mini-sidebar">
+              <div class="icon-btn" id="newChatBtn" title="New Chat">＋</div>
+              <div class="icon-btn" id="uploadBtn" title="Attach files">📎</div>
+              <div class="icon-btn" id="clearBtn" title="Clear history">🗑</div>
+            </div>
+
+            <!-- chat column -->
+            <div class="chat-col">
+              <div id="chat" aria-live="polite">
+                <div class="bubble ai">
+                  <strong style="color: var(--accent)">Welcome to CodeAI</strong
+                  ><br />
+                  Upload files or ask for reviews. Use the history (≡) to open
+                  old chats.
+                </div>
+              </div>
+
+              <!-- input controls -->
+              <div class="controls">
+                <div class="input">
+                  <textarea
+                    id="textInput"
+                    class="textarea"
+                    placeholder="Describe what you want — e.g. 'Review these files for security issues'"
+                  ></textarea>
+
+                  <div
+                    style="
+                      display: flex;
+                      flex-direction: column;
+                      gap: 8px;
+                      align-items: flex-end;
+                    "
+                  >
+                    <div class="attach-list" id="fileList"></div>
+                  </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <input
+                    id="fileInput"
+                    type="file"
+                    multiple
+                    style="display: none"
+                  />
+                  <button class="send-btn" id="sendBtn">Send</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History panel (slide-in) -->
+    <aside class="history-panel" id="historyPanel" aria-hidden="true">
+      <div class="history-header">
+        <div style="font-weight: 700; color: var(--accent)">Conversations</div>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <button class="btn ghost" id="exportBtn" title="Export all">
+            Export
+          </button>
+          <button class="btn ghost" id="importBtn" title="Import">
+            Import
+          </button>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 8px" class="small muted">
+        Click a conversation to open. Double-click the title to rename.
+      </div>
+
+      <div class="history-list" id="historyList"></div>
+    </aside>
+
+    <script>
+      /* ================= CONFIG ================= */
+      // Put your Gemini key here for local testing ONLY.
+      // For production, proxy this server-side instead of using client keys.
+      const GEMINI_KEY = "AIzaSyCEsBWwJ-EhmuSWhNCVtXT_AJ087ThGviU";
+
+      // max characters of each uploaded file to include in prompt (avoid huge requests)
+      const MAX_FILE_CHARS = 20000;
+      const STORAGE_KEY = "codeai_glass_conversations_v1";
+
+      /* ================= LIBS ================= */
+      // Use the global names provided by the CDNs
+      const md = window.markdownit ? window.markdownit({ breaks: true }) : null;
+      if (!md) console.warn("markdownit not loaded correctly.");
+      if (md && window.markdownitHighlightjs)
+        md.use(window.markdownitHighlightjs);
+
+      /* ================= DOM ================= */
+      const historyToggle = document.getElementById("historyToggle");
+      const historyPanel = document.getElementById("historyPanel");
+      const historyList = document.getElementById("historyList");
+      const newChatBtn = document.getElementById("newChatBtn");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const fileInput = document.getElementById("fileInput");
+      const fileListEl = document.getElementById("fileList");
+      const sendBtn = document.getElementById("sendBtn");
+      const textInput = document.getElementById("textInput");
+      const chatEl = document.getElementById("chat");
+      const themeToggle = document.getElementById("themeToggle");
+      const exportBtn = document.getElementById("exportBtn");
+      const importBtn = document.getElementById("importBtn");
+      const modelName = "gemini-flash-latest";
+      /* ================= STATE ================= */
+      let uploadedFiles = []; // {name, size, text}
+      let conversations = []; // {id,title,createdAt,messages: [{who,content,ts}]}
+      let activeConversationId = null;
+
+      /* ================= STORAGE ================= */
+      function load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) conversations = JSON.parse(raw);
+        } catch (e) {
+          console.warn("load storage", e);
+          conversations = [];
+        }
+        if (!conversations.length) {
+          const id = genId();
+          conversations = [
+            { id, title: "Welcome", createdAt: Date.now(), messages: [] },
+          ];
+        }
+        activeConversationId = conversations[0].id;
+      }
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+        } catch (e) {
+          console.warn("save", e);
+        }
+      }
+
+      function genId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      }
+
+      /* ================= RENDER HISTORY ================= */
+      function renderHistory() {
+        historyList.innerHTML = "";
+        conversations.forEach((conv) => {
+          const item = document.createElement("div");
+          item.className = "history-item";
+          item.innerHTML = `
+        <div style="display:flex;flex-direction:column">
+          <div class="small" data-id="${
+            conv.id
+          }" title="Double click to rename">${escapeHtml(conv.title)}</div>
+          <div class="small muted">${
+            conv.messages.length
+          } messages • ${new Date(conv.createdAt).toLocaleString()}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="icon-btn open-btn" data-id="${
+            conv.id
+          }" title="Open">→</button>
+          <button class="icon-btn del-btn" data-id="${
+            conv.id
+          }" title="Delete">✖</button>
+        </div>
+      `;
+          historyList.appendChild(item);
+        });
+
+        // open handlers
+        historyList.querySelectorAll(".open-btn").forEach(
+          (b) =>
+            (b.onclick = (e) => {
+              const id = e.currentTarget.dataset.id;
+              openConversation(id);
+              historyPanel.classList.remove("open");
+            })
+        );
+        historyList.querySelectorAll(".del-btn").forEach(
+          (b) =>
+            (b.onclick = (e) => {
+              const id = e.currentTarget.dataset.id;
+              if (!confirm("Delete conversation?")) return;
+              conversations = conversations.filter((c) => c.id !== id);
+              if (activeConversationId === id)
+                activeConversationId = conversations[0]?.id || null;
+              save();
+              renderHistory();
+              loadActiveConversation();
+            })
+        );
+
+        // rename on double click (listen for dblclick on title nodes)
+        historyList.querySelectorAll("[data-id]").forEach((node) => {
+          node.ondblclick = (e) => {
+            const id = e.currentTarget.dataset.id;
+            const found = conversations.find((c) => c.id === id);
+            const nv = prompt("Rename conversation", found?.title || "Chat");
+            if (nv) {
+              found.title = nv;
+              save();
+              renderHistory();
+            }
+          };
+        });
+      }
+
+      /* ================= LOAD ACTIVE CONVERSATION ================= */
+      function loadActiveConversation() {
+        chatEl.innerHTML = "";
+        const conv =
+          conversations.find((c) => c.id === activeConversationId) ||
+          conversations[0];
+        if (!conv) return;
+        // if empty, show a helpful prompt
+        if (!conv.messages.length) {
+          appendBubble(
+            "ai",
+            `<strong style="color:var(--accent)">Chat: ${escapeHtml(
+              conv.title
+            )}</strong><br>Upload files and ask me to analyze them.`
+          );
+        } else {
+          conv.messages.forEach((m) => appendBubble(m.who, m.content));
+        }
+        renderHistory();
+      }
+
+      /* ================= APPEND BUBBLE ================= */
+      function appendBubble(who, content) {
+        const div = document.createElement("div");
+        div.className = "bubble " + (who === "user" ? "user" : "ai");
+        if (who === "ai") {
+          if (md) {
+            div.innerHTML = md.render(content);
+          } else {
+            // fallback plain
+            div.textContent = content;
+          }
+          // after inserting, add copy buttons and highlight
+          setTimeout(() => {
+            addCopyButtons();
+            if (window.hljs) window.hljs.highlightAll();
+          }, 40);
+        } else {
+          // user: escape and pre-wrap
+          const pre = document.createElement("pre");
+          pre.style.margin = 0;
+          pre.style.whiteSpace = "pre-wrap";
+          pre.textContent = content;
+          div.appendChild(pre);
+        }
+        chatEl.appendChild(div);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      /* ================= COPY BUTTONS FOR CODE BLOCKS ================= */
+      function addCopyButtons() {
+        document.querySelectorAll("pre code").forEach((block) => {
+          if (block.dataset.copyAttached) return;
+          block.dataset.copyAttached = "1";
+          const btn = document.createElement("button");
+          btn.className = "copy-btn";
+          btn.textContent = "Copy";
+          btn.onclick = () => {
+            navigator.clipboard.writeText(block.innerText).then(() => {
+              btn.textContent = "Copied!";
+              setTimeout(() => (btn.textContent = "Copy"), 1200);
+            });
+          };
+          // insert button before the pre element
+          const pre = block.parentElement;
+          pre.parentElement.insertBefore(btn, pre);
+        });
+      }
+
+      /* ================= FILE HANDLING ================= */
+      fileInput.addEventListener("change", async (e) => {
+        await handleFiles(e.target.files);
+        fileInput.value = "";
+      });
+
+      uploadBtn.addEventListener("click", () => fileInput.click());
+
+      async function handleFiles(fileList) {
+        const list = Array.from(fileList || []);
+        for (const f of list) {
+          try {
+            // try to read text - if binary, this may throw or return gibberish
+            const text = await f.text();
+            uploadedFiles.push({
+              name: f.name,
+              size: f.size,
+              text: text.slice(0, MAX_FILE_CHARS),
+            });
+          } catch (err) {
+            uploadedFiles.push({
+              name: f.name,
+              size: f.size,
+              text: `<<unreadable or binary file: ${f.name}>>`,
+            });
+          }
+        }
+        renderFileList();
+      }
+
+      function renderFileList() {
+        fileListEl.innerHTML = "";
+        uploadedFiles.forEach((f, idx) => {
+          const chip = document.createElement("div");
+          chip.className = "file-chip";
+          chip.innerHTML = `<span>${escapeHtml(
+            f.name
+          )}</span><button data-idx="${idx}" style="background:none;border:none;color:var(--accent);cursor:pointer">✖</button>`;
+          chip.querySelector("button").onclick = (e) => {
+            const i = Number(e.currentTarget.dataset.idx);
+            uploadedFiles.splice(i, 1);
+            renderFileList();
+          };
+          fileListEl.appendChild(chip);
+        });
+      }
+
+      // drag & drop
+      const mainSurface = document.querySelector(".surface");
+      ["dragenter", "dragover"].forEach((evt) => {
+        mainSurface.addEventListener(
+          evt,
+          (e) => {
+            e.preventDefault();
+            mainSurface.style.outline = "2px dashed rgba(124,255,234,0.12)";
+          },
+          false
+        );
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        mainSurface.addEventListener(
+          evt,
+          (e) => {
+            e.preventDefault();
+            mainSurface.style.outline = "";
+          },
+          false
+        );
+      });
+      mainSurface.addEventListener("drop", async (e) => {
+        const files = e.dataTransfer?.files;
+        if (files && files.length) await handleFiles(files);
+      });
+
+      /* ================= SEND MESSAGE / CALL API ================= */
+      sendBtn.addEventListener("click", onSend);
+      textInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) onSend();
+      });
+
+      async function onSend() {
+        const prompt = textInput.value.trim();
+        if (!prompt && uploadedFiles.length === 0) {
+          alert("Type a message or attach files to analyze.");
+          return;
+        }
+
+        // append user bubble + save
+        appendBubble("user", prompt || "(files only)");
+        addMessageToActive("user", prompt || "(files only)");
+
+        // build combined text
+        let combined = prompt || "";
+        if (uploadedFiles.length) {
+          combined += "\n\n---\nFILES ATTACHED:\n";
+          uploadedFiles.forEach((f) => {
+            combined += `\nFilename: ${f.name}\nSize: ${Math.round(
+              f.size / 1024
+            )} KB\n\`\`\`\n${f.text}\n\`\`\`\n`;
+          });
+          combined +=
+            "\n---\nPlease analyze the files above, point out bugs, suggest improvements and provide corrected code where helpful. Keep responses concise.";
+        }
+
+        // typing indicator
+        const typing = document.createElement("div");
+        typing.className = "bubble ai";
+        typing.innerHTML = "<em>⏳ Gemini is thinking...</em>";
+        chatEl.appendChild(typing);
+        chatEl.scrollTop = chatEl.scrollHeight;
+
+        try {
+          // ensure user replaced placeholder
+          if (!GEMINI_KEY || GEMINI_KEY === "PASTE_YOUR_KEY_HERE")
+            throw new Error(
+              "Missing Gemini API key. Add it to GEMINI_KEY constant (client-only testing)."
+            );
+
+          const payload = {
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text:
+                      "You are an expert software engineer. Reply with concise explanations and working code in markdown code fences.\n\n" +
+                      combined,
+                  },
+                ],
+              },
+            ],
+          };
+
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${GEMINI_KEY}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            }
+          );
+
+          if (!resp.ok) {
+            const t = await resp.text();
+            throw new Error(`API error ${resp.status}: ${t}`);
+          }
+          const data = await resp.json();
+          const answer =
+            data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+            "No response from model.";
+
+          // remove typing & append
+          typing.remove();
+          appendBubble("ai", answer);
+          addMessageToActive("ai", answer);
+
+          // clear uploaded files (optional)
+          uploadedFiles = [];
+          renderFileList();
+        } catch (err) {
+          typing.remove();
+          appendBubble(
+            "ai",
+            "❌ Error: " + escapeHtml(String(err.message || err))
+          );
+        } finally {
+          textInput.value = "";
+        }
+      }
+
+      /* ================= CONVERSATION HELPERS ================= */
+      function addMessageToActive(who, content) {
+        const conv =
+          conversations.find((c) => c.id === activeConversationId) ||
+          conversations[0];
+        conv.messages.push({ who, content, ts: Date.now() });
+        save();
+      }
+
+      function openConversation(id) {
+        activeConversationId = id;
+        loadActiveConversation();
+      }
+
+      newChatBtn.addEventListener("click", () => {
+        const title = prompt("New chat title", "New Chat") || "New Chat";
+        const id = genId();
+        const conv = { id, title, createdAt: Date.now(), messages: [] };
+        conversations.unshift(conv);
+        activeConversationId = id;
+        save();
+        renderHistory();
+        loadActiveConversation();
+        historyPanel.classList.remove("open");
+      });
+
+      clearBtn.addEventListener("click", () => {
+        if (!confirm("Clear all saved conversations? This cannot be undone."))
+          return;
+        conversations = [];
+        const id = genId();
+        conversations.push({
+          id,
+          title: "New Chat",
+          createdAt: Date.now(),
+          messages: [],
+        });
+        activeConversationId = id;
+        save();
+        renderHistory();
+        loadActiveConversation();
+      });
+
+      function loadActiveConversation() {
+        chatEl.innerHTML = "";
+        const conv =
+          conversations.find((c) => c.id === activeConversationId) ||
+          conversations[0];
+        if (!conv) return;
+        if (!conv.messages.length) {
+          appendBubble(
+            "ai",
+            `<strong style="color:var(--accent)">Chat: ${escapeHtml(
+              conv.title
+            )}</strong><br>Upload files and ask me to analyze them.`
+          );
+        } else {
+          conv.messages.forEach((m) => appendBubble(m.who, m.content));
+        }
+        renderHistory();
+      }
+
+      /* ================= History toggle & theme ================= */
+      historyToggle.addEventListener("click", () => {
+        historyPanel.classList.toggle("open");
+        historyPanel.setAttribute(
+          "aria-hidden",
+          !historyPanel.classList.contains("open")
+        );
+        renderHistory();
+      });
+
+      themeToggle.addEventListener("click", () => {
+        document.body.classList.toggle("light");
+        // tweak colors for light mode (optional)
+        if (document.body.classList.contains("light")) {
+          document.documentElement.style.setProperty("--bg-1", "#f7fafc");
+          document.documentElement.style.setProperty(
+            "--muted",
+            "rgba(30,40,45,0.9)"
+          );
+        } else {
+          document.documentElement.style.removeProperty("--bg-1");
+          document.documentElement.style.removeProperty("--muted");
+        }
+      });
+
+      /* ================= EXPORT / IMPORT ================= */
+      exportBtn.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(conversations, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "codeai_conversations.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      importBtn.addEventListener("click", () => {
+        const inp = document.createElement("input");
+        inp.type = "file";
+        inp.accept = "application/json";
+        inp.onchange = async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const txt = await f.text();
+          try {
+            const arr = JSON.parse(txt);
+            if (!Array.isArray(arr)) throw new Error("Invalid import format");
+            conversations = arr;
+            activeConversationId = conversations[0]?.id || genId();
+            save();
+            renderHistory();
+            loadActiveConversation();
+            alert("Import successful.");
+          } catch (err) {
+            alert("Import failed: " + err.message);
+          }
+        };
+        inp.click();
+      });
+
+      /* ================= UTILITIES ================= */
+      function escapeHtml(s) {
+        return String(s || "").replace(
+          /[&<>"'`=\/]/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+              "/": "&#x2F;",
+              "`": "&#x60;",
+              "=": "&#x3D;",
+            }[c])
+        );
+      }
+
+      /* ================= INIT ================= */
+      load();
+      renderHistory();
+      loadActiveConversation();
+
+      // save before unload
+      window.addEventListener("beforeunload", () => save());
+    </script>
+  </body>
+</html>
